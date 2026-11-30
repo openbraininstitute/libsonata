@@ -878,6 +878,16 @@ class TestSimulationConfig(unittest.TestCase):
         conf = SimulationConfig(json.dumps(contents), "./")
         self.assertEqual(conf.connection_overrides(), [])
 
+    def test_connection_override_null_weight(self):
+        contents = {
+          "run": { "random_seed": 12345, "dt": 0.05, "tstop": 1000 },
+          "connection_overrides": [
+            { "name": "null_weight", "source": "A", "target": "B", "weight": None }
+          ]
+        }
+        conf = SimulationConfig(json.dumps(contents), "./")
+        self.assertIsNone(conf.connection_overrides()[0].weight)
+
     def test_empty_conditions(self):
         contents = {
           "manifest": { "$CIRCUIT_DIR": "./circuit" },
