@@ -826,7 +826,8 @@ class SONATA_API SimulationConfig
         std::string source;
         /// node_set specifying postsynaptic nodes
         std::string target;
-        /// Scalar to adjust synaptic strength, default = None
+        /// Scalar to adjust synaptic strength. Unset (None) means this override leaves the weight
+        /// as set by earlier overrides (1 if none sets it).
         std::optional<double> weight{std::nullopt};
         /// Rate to spontaneously trigger the synapses in this connection_override, default = None
         std::optional<double> spontMinis{std::nullopt};
