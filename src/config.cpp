@@ -234,18 +234,8 @@ struct PointSimulatorTypes {
     const char* edgeType;
 };
 
-const PointSimulatorTypes* getPointSimulatorTypes(bbp::sonata::SimulatorType simulator) {
-    static const PointSimulatorTypes nest{"NEST", "nest_point", "nest_chemical"};
-    static const PointSimulatorTypes brian2{"Brian2", "brian2_point", "brian2_synapse"};
-    switch (simulator) {
-    case bbp::sonata::SimulatorType::NEST:
-        return &nest;
-    case bbp::sonata::SimulatorType::BRIAN2:
-        return &brian2;
-    default:
-        return nullptr;
-    }
-}
+constexpr PointSimulatorTypes NEST_TYPES{"NEST", "nest_point", "nest_chemical"};
+constexpr PointSimulatorTypes BRIAN2_TYPES{"Brian2", "brian2_point", "brian2_synapse"};
 
 template <typename PopulationProperties>
 void raiseOnPointPopulationErrors(const PointSimulatorTypes& types,
@@ -1225,7 +1215,9 @@ CircuitConfig::CircuitConfig(const std::string& contents, const std::string& bas
     parser.updateDefaultEdgeProperties(_edgePopulationProperties, "chemical", defaultComponents);
 
     if (getCircuitConfigStatus() == ConfigStatus::complete) {
-        const auto* pointTypes = getPointSimulatorTypes(_targetSimulator);
+        const auto* pointTypes = _targetSimulator == SimulatorType::NEST     ? &NEST_TYPES
+                                 : _targetSimulator == SimulatorType::BRIAN2 ? &BRIAN2_TYPES
+                                                                             : nullptr;
         for (const auto& it : _nodePopulationProperties) {
             const auto& population = it.first;
             const auto& properties = it.second;
