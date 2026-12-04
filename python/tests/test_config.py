@@ -849,6 +849,7 @@ class TestSimulationConfig(unittest.TestCase):
         self.assertEqual(overrides['ConL3Exc-Uni'].synapse_configure, None)
         self.assertEqual(overrides['ConL3Exc-Uni'].neuromodulation_dtc, None)
         self.assertEqual(overrides['ConL3Exc-Uni'].neuromodulation_strength, None)
+        self.assertIsNone(overrides['GABAB_erev'].weight)
         self.assertEqual(overrides['GABAB_erev'].spont_minis, None)
         self.assertEqual(overrides['GABAB_erev'].synapse_delay_override, 0.5)
         self.assertEqual(overrides['GABAB_erev'].delay, 0)
@@ -876,6 +877,16 @@ class TestSimulationConfig(unittest.TestCase):
         }
         conf = SimulationConfig(json.dumps(contents), "./")
         self.assertEqual(conf.connection_overrides(), [])
+
+    def test_connection_override_null_weight(self):
+        contents = {
+          "run": { "random_seed": 12345, "dt": 0.05, "tstop": 1000 },
+          "connection_overrides": [
+            { "name": "null_weight", "source": "A", "target": "B", "weight": None }
+          ]
+        }
+        conf = SimulationConfig(json.dumps(contents), "./")
+        self.assertIsNone(conf.connection_overrides()[0].weight)
 
     def test_empty_conditions(self):
         contents = {

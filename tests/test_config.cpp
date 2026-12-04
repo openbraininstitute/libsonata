@@ -928,6 +928,7 @@ TEST_CASE("SimulationConfig") {
         CHECK(overrides[0].neuromodulationStrength == std::nullopt);
 
         CHECK(overrides[1].name == "GABAB_erev");
+        CHECK(overrides[1].weight == std::nullopt);
         CHECK(overrides[1].spontMinis == std::nullopt);
         CHECK(overrides[1].synapseDelayOverride == 0.5);
         CHECK(overrides[1].delay == 0);
@@ -983,6 +984,28 @@ TEST_CASE("SimulationConfig") {
         CHECK(config.getRun().minisSeed == 0);
         CHECK(config.getRun().synapseSeed == 0);
         CHECK(config.getRun().spikeThreshold == -30.0);
+    }
+
+    SECTION("connection_override_null_weight") {
+        auto contents = R"({
+          "run": {
+            "random_seed": 12345,
+            "dt": 0.05,
+            "tstop": 1000
+          },
+          "connection_overrides": [
+            {
+              "name": "null_weight",
+              "source": "A",
+              "target": "B",
+              "weight": null
+            }
+          ]
+        })";
+        const auto config = SimulationConfig(contents, "./");
+        const auto overrides = config.getConnectionOverrides();
+        REQUIRE(overrides.size() == 1);
+        CHECK(overrides[0].weight == std::nullopt);
     }
 
     SECTION("Exception") {
