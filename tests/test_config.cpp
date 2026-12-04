@@ -518,6 +518,152 @@ TEST_CASE("CircuitConfig NEST") {
     }
 }
 
+TEST_CASE("CircuitConfig Brian2") {
+    SECTION("Populations") {
+        // Several brian2_point populations, and a virtual one, with the
+        // 'point_neuron_models_dir' per population or from the components.
+        auto contents = R"({
+          "manifest": { "$BASE_DIR": "./" },
+          "target_simulator": "Brian2",
+          "components": { "point_neuron_models_dir": "$BASE_DIR/models" },
+          "networks": {
+            "nodes": [{
+              "nodes_file": "$BASE_DIR/nodes1.h5",
+              "populations": {
+                "nodes-A": { "type": "brian2_point" },
+                "nodes-B": { "type": "brian2_point",
+                             "point_neuron_models_dir": "$BASE_DIR/models/B" },
+                "nodes-V": { "type": "virtual" }
+              }
+            }],
+            "edges": [{
+              "edges_file": "$BASE_DIR/edges1.h5",
+              "populations": {
+                "edges-AB": { "type": "brian2_synapse" },
+                "edges-VA": { "type": "brian2_synapse",
+                              "point_neuron_models_dir": "$BASE_DIR/models/VA" }
+              }
+            }]
+          }
+        })";
+        const auto config = CircuitConfig(contents, "./");
+        CHECK(config.getTargetSimulator() == SimulatorType::BRIAN2);
+        CHECK(
+            endswith(config.getNodePopulationProperties("nodes-A").pointNeuronModelsDir, "models"));
+        CHECK(endswith(config.getNodePopulationProperties("nodes-B").pointNeuronModelsDir,
+                       "models/B"));
+        CHECK(config.getNodePopulationProperties("nodes-V").type == "virtual");
+        CHECK(endswith(config.getEdgePopulationProperties("edges-AB").pointNeuronModelsDir,
+                       "models"));
+        CHECK(endswith(config.getEdgePopulationProperties("edges-VA").pointNeuronModelsDir,
+                       "models/VA"));
+    }
+
+    SECTION("Exception") {
+        // Brian2 neuron and edge populations must define 'point_neuron_models_dir'.
+        auto nodes = R"({
+          "manifest": { "$BASE_DIR": "./" },
+          "target_simulator": "Brian2",
+          "networks": {
+            "nodes": [{ "nodes_file": "$BASE_DIR/nodes1.h5",
+                        "populations": { "nodes-A": { "type": "brian2_point" } } }],
+            "edges": []
+          }
+        })";
+        CHECK_THROWS_WITH(CircuitConfig(nodes, "./"),
+                          Catch::Matchers::ContainsSubstring(
+                              "of type 'brian2_point' in a Brian2 circuit does not define "
+                              "'point_neuron_models_dir'"));
+
+        auto edges = R"({
+          "manifest": { "$BASE_DIR": "./" },
+          "target_simulator": "Brian2",
+          "networks": {
+            "nodes": [],
+            "edges": [{ "edges_file": "$BASE_DIR/edges1.h5",
+                        "populations": { "edges-AB": { "type": "brian2_synapse" } } }]
+          }
+        })";
+        CHECK_THROWS_WITH(CircuitConfig(edges, "./"),
+                          Catch::Matchers::ContainsSubstring(
+                              "of type 'brian2_synapse' in a Brian2 circuit does not define "
+                              "'point_neuron_models_dir'"));
+
+        // Only 'brian2_point' and 'virtual' nodes, and 'brian2_synapse' edges, are Brian2
+        // populations; the NEST types are not.
+        const std::string node_template = R"({
+          "manifest": { "$BASE_DIR": "./" },
+          "target_simulator": "Brian2",
+          "components": {
+            "morphologies_dir": "$BASE_DIR/morphologies",
+            "biophysical_neuron_models_dir": "$BASE_DIR/hoc",
+            "point_neuron_models_dir": "$BASE_DIR/t"
+          },
+          "networks": {
+            "nodes": [{ "nodes_file": "$BASE_DIR/nodes1.h5",
+                        "populations": { "nodes-A": { "type": "TYPE" } } }],
+            "edges": []
+          }
+        })";
+        for (const std::string type :
+             {"point_neuron", "biophysical", "nest_point", "brian2_synapse", "brian2_pointt"}) {
+            auto node = node_template;
+            node.replace(node.find("TYPE"), 4, type);
+            CHECK_THROWS_WITH(
+                CircuitConfig(node, "./"),
+                Catch::Matchers::ContainsSubstring("of type '" + type + "' in a Brian2 circuit") &&
+                    Catch::Matchers::ContainsSubstring("use 'brian2_point' or 'virtual'"));
+        }
+
+        const std::string edge_template = R"({
+          "manifest": { "$BASE_DIR": "./" },
+          "target_simulator": "Brian2",
+          "components": { "point_neuron_models_dir": "$BASE_DIR/t" },
+          "networks": {
+            "nodes": [],
+            "edges": [{ "edges_file": "$BASE_DIR/edges1.h5",
+                        "populations": { "edges-AB": { "type": "TYPE" } } }]
+          }
+        })";
+        for (const std::string type :
+             {"chemical", "electrical", "nest_chemical", "brian2_point", "brian2_synapsee"}) {
+            auto edge = edge_template;
+            edge.replace(edge.find("TYPE"), 4, type);
+            CHECK_THROWS_WITH(CircuitConfig(edge, "./"),
+                              Catch::Matchers::ContainsSubstring("of type '" + type +
+                                                                 "' in a Brian2 circuit") &&
+                                  Catch::Matchers::ContainsSubstring("use 'brian2_synapse'"));
+        }
+
+        // Untyped populations have the default types, which are not Brian2 types.
+        auto untyped = R"({
+          "manifest": { "$BASE_DIR": "./" },
+          "target_simulator": "Brian2",
+          "components": { "point_neuron_models_dir": "$BASE_DIR/t" },
+          "networks": {
+            "nodes": [{ "nodes_file": "$BASE_DIR/nodes1.h5",
+                        "populations": { "nodes-A": {} } }],
+            "edges": []
+          }
+        })";
+        CHECK_THROWS_WITH(CircuitConfig(untyped, "./"),
+                          Catch::Matchers::ContainsSubstring("use 'brian2_point' or 'virtual'") &&
+                              !Catch::Matchers::ContainsSubstring("morphologies_dir"));
+
+        // A virtual population needs no model directory.
+        auto virtual_nodes = R"({
+          "manifest": { "$BASE_DIR": "./" },
+          "target_simulator": "Brian2",
+          "networks": {
+            "nodes": [{ "nodes_file": "$BASE_DIR/nodes1.h5",
+                        "populations": { "nodes-A": { "type": "virtual" } } }],
+            "edges": []
+          }
+        })";
+        CHECK_NOTHROW(CircuitConfig(virtual_nodes, "./"));
+    }
+}
+
 TEST_CASE("SimulationConfig") {
     SECTION("Simple") {
         const auto config = SimulationConfig::fromFile("./data/config/simulation_config.json");
