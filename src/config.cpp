@@ -226,51 +226,69 @@ void raiseOnEndfootPopulationErrors(const std::string& population,
     }
 }
 
+// The population types of a point neuron simulator: its circuits have only these types,
+// and not those of the other simulators.
+struct PointSimulatorTypes {
+    const char* simulator;
+    const char* nodeType;
+    const char* edgeType;
+};
+
+constexpr PointSimulatorTypes NEST_TYPES{"NEST", "nest_point", "nest_chemical"};
+constexpr PointSimulatorTypes BRIAN2_TYPES{"Brian2", "brian2_point", "brian2_synapse"};
+
 template <typename PopulationProperties>
-void raiseOnNestPopulationErrors(const std::string& kind,
-                                 const std::string& population,
-                                 const PopulationProperties& properties) {
+void raiseOnPointPopulationErrors(const PointSimulatorTypes& types,
+                                  const std::string& kind,
+                                  const std::string& population,
+                                  const PopulationProperties& properties) {
     if (properties.pointNeuronModelsDir.empty()) {
         throw SonataError(
-            fmt::format("{} population '{}' of type '{}' in a NEST circuit "
+            fmt::format("{} population '{}' of type '{}' in a {} circuit "
                         "does not define 'point_neuron_models_dir'",
                         kind,
                         population,
-                        properties.type));
+                        properties.type,
+                        types.simulator));
     }
 }
 
-void raiseOnUnsupportedNestType(const std::string& kind,
-                                const std::string& population,
-                                const std::string& type,
-                                const std::string& supportedTypes) {
+void raiseOnUnsupportedPointType(const PointSimulatorTypes& types,
+                                 const std::string& kind,
+                                 const std::string& population,
+                                 const std::string& type,
+                                 const std::string& supportedTypes) {
     throw SonataError(
-        fmt::format("{} population '{}' of type '{}' in a NEST circuit is not supported, use {}",
+        fmt::format("{} population '{}' of type '{}' in a {} circuit is not supported, use {}",
                     kind,
                     population,
                     type,
+                    types.simulator,
                     supportedTypes));
 }
 
-// A NEST circuit has only these population types, and not those of the other simulators.
-void raiseOnNestNodePopulationErrors(const std::string& population,
-                                     const bbp::sonata::NodePopulationProperties& properties) {
-    if (properties.type == "nest_point") {
-        raiseOnNestPopulationErrors("Node", population, properties);
+void raiseOnPointNodePopulationErrors(const PointSimulatorTypes& types,
+                                      const std::string& population,
+                                      const bbp::sonata::NodePopulationProperties& properties) {
+    if (properties.type == types.nodeType) {
+        raiseOnPointPopulationErrors(types, "Node", population, properties);
     } else if (properties.type != "virtual") {
-        raiseOnUnsupportedNestType("Node",
-                                   population,
-                                   properties.type,
-                                   "'nest_point' or 'virtual'");
+        raiseOnUnsupportedPointType(types,
+                                    "Node",
+                                    population,
+                                    properties.type,
+                                    fmt::format("'{}' or 'virtual'", types.nodeType));
     }
 }
 
-void raiseOnNestEdgePopulationErrors(const std::string& population,
-                                     const bbp::sonata::EdgePopulationProperties& properties) {
-    if (properties.type == "nest_chemical") {
-        raiseOnNestPopulationErrors("Edge", population, properties);
+void raiseOnPointEdgePopulationErrors(const PointSimulatorTypes& types,
+                                      const std::string& population,
+                                      const bbp::sonata::EdgePopulationProperties& properties) {
+    if (properties.type == types.edgeType) {
+        raiseOnPointPopulationErrors(types, "Edge", population, properties);
     } else {
-        raiseOnUnsupportedNestType("Edge", population, properties.type, "'nest_chemical'");
+        raiseOnUnsupportedPointType(
+            types, "Edge", population, properties.type, fmt::format("'{}'", types.edgeType));
     }
 }
 
@@ -1197,11 +1215,14 @@ CircuitConfig::CircuitConfig(const std::string& contents, const std::string& bas
     parser.updateDefaultEdgeProperties(_edgePopulationProperties, "chemical", defaultComponents);
 
     if (getCircuitConfigStatus() == ConfigStatus::complete) {
+        const auto* pointTypes = _targetSimulator == SimulatorType::NEST     ? &NEST_TYPES
+                                 : _targetSimulator == SimulatorType::BRIAN2 ? &BRIAN2_TYPES
+                                                                             : nullptr;
         for (const auto& it : _nodePopulationProperties) {
             const auto& population = it.first;
             const auto& properties = it.second;
-            if (_targetSimulator == SimulatorType::NEST) {
-                raiseOnNestNodePopulationErrors(population, properties);
+            if (pointTypes != nullptr) {
+                raiseOnPointNodePopulationErrors(*pointTypes, population, properties);
             } else if (properties.type == "biophysical") {
                 raiseOnBiophysicalPopulationErrors(population, properties);
             } else if (properties.type == "vasculature") {
@@ -1214,8 +1235,8 @@ CircuitConfig::CircuitConfig(const std::string& contents, const std::string& bas
         for (const auto& it : _edgePopulationProperties) {
             const auto& population = it.first;
             const auto& properties = it.second;
-            if (_targetSimulator == SimulatorType::NEST) {
-                raiseOnNestEdgePopulationErrors(population, properties);
+            if (pointTypes != nullptr) {
+                raiseOnPointEdgePopulationErrors(*pointTypes, population, properties);
             } else if (properties.type == "endfoot") {
                 raiseOnEndfootPopulationErrors(population, properties);
             }

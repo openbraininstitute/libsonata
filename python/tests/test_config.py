@@ -368,6 +368,85 @@ class TestCircuitConfig(unittest.TestCase):
         self.assertRaisesRegex(SonataError, "use 'nest_chemical'",
                                CircuitConfig, json.dumps(contents), PATH)
 
+    def test_brian2_populations(self):
+        # several brian2_point populations and a virtual one; the models directory is set
+        # per population or comes from the components
+        contents = {
+            "manifest": {"$BASE_DIR": "./"},
+            "target_simulator": "Brian2",
+            "components": {"point_neuron_models_dir": "$BASE_DIR/models"},
+            "networks": {
+                "nodes": [{
+                    "nodes_file": "$BASE_DIR/nodes1.h5",
+                    "populations": {
+                        "nodes-A": {"type": "brian2_point"},
+                        "nodes-B": {"type": "brian2_point",
+                                    "point_neuron_models_dir": "$BASE_DIR/models/B"},
+                        "nodes-V": {"type": "virtual"},
+                    }
+                }],
+                "edges": [{
+                    "edges_file": "$BASE_DIR/edges1.h5",
+                    "populations": {
+                        "edges-AB": {"type": "brian2_synapse"},
+                        "edges-VA": {"type": "brian2_synapse"},
+                    }
+                }]
+            }
+        }
+        res = CircuitConfig(json.dumps(contents), PATH)
+        assert res.target_simulator == SimulatorType.Brian2
+        assert res.node_population_properties('nodes-A').point_neuron_models_dir.endswith(
+            'tests/data/models')
+        assert res.node_population_properties('nodes-B').point_neuron_models_dir.endswith(
+            'tests/data/models/B')
+        assert res.node_population_properties('nodes-V').type == 'virtual'
+        assert res.edge_population_properties('edges-VA').point_neuron_models_dir.endswith(
+            'tests/data/models')
+
+    def test_brian2_properties_raises(self):
+        cases = (("nodes", "brian2_point"), ("edges", "brian2_synapse"))
+        for kind, pop_type in cases:
+            networks = {"nodes": [], "edges": []}
+            networks[kind] = [{f"{kind}_file": f"$BASE_DIR/{kind}1.h5",
+                               "populations": {"pop": {"type": pop_type}}}]
+            contents = {"manifest": {"$BASE_DIR": "./"}, "networks": networks}
+            # Without target_simulator Brian2 these are ordinary populations.
+            CircuitConfig(json.dumps(contents), PATH)
+            contents["target_simulator"] = "Brian2"
+            self.assertRaisesRegex(SonataError,
+                                   f"of type '{pop_type}' in a Brian2 circuit does not define "
+                                   "'point_neuron_models_dir'",
+                                   CircuitConfig, json.dumps(contents), PATH)
+
+    def test_brian2_only_brian2_types_are_accepted(self):
+        node_types = ("point_neuron", "biophysical", "nest_point", "brian2_synapse")
+        edge_types = ("chemical", "electrical", "nest_chemical", "brian2_point")
+        cases = [("nodes", t, "'brian2_point' or 'virtual'") for t in node_types]
+        cases += [("edges", t, "'brian2_synapse'") for t in edge_types]
+        for kind, pop_type, expected in cases:
+            networks = {"nodes": [], "edges": []}
+            networks[kind] = [{f"{kind}_file": f"$BASE_DIR/{kind}1.h5",
+                               "populations": {"pop": {"type": pop_type}}}]
+            contents = {"manifest": {"$BASE_DIR": "./"},
+                        "target_simulator": "Brian2",
+                        "components": {"morphologies_dir": "$BASE_DIR/morphologies",
+                                       "biophysical_neuron_models_dir": "$BASE_DIR/hoc",
+                                       "point_neuron_models_dir": "$BASE_DIR/t"},
+                        "networks": networks}
+            self.assertRaisesRegex(SonataError,
+                                   f"of type '{pop_type}' in a Brian2 circuit is not supported, "
+                                   f"use {expected}",
+                                   CircuitConfig, json.dumps(contents), PATH)
+
+    def test_brian2_virtual_nodes_need_no_models_dir(self):
+        networks = {"nodes": [{"nodes_file": "$BASE_DIR/nodes1.h5",
+                               "populations": {"pop": {"type": "virtual"}}}],
+                    "edges": []}
+        contents = {"manifest": {"$BASE_DIR": "./"}, "networks": networks,
+                    "target_simulator": "Brian2"}
+        CircuitConfig(json.dumps(contents), PATH)
+
     def test_duplicate_population(self):
         # in nodes
         contents = {
