@@ -688,6 +688,9 @@ PYBIND11_MODULE(_libsonata, m) {
         .def_readonly("mechanisms_dir",
                       &CommonPopulationProperties::mechanismsDir,
                       DOC_COMMON_POPULATION_PROPERTIES(mechanismsDir))
+        .def_readonly("models_dir",
+                      &CommonPopulationProperties::modelsDir,
+                      DOC_COMMON_POPULATION_PROPERTIES(modelsDir))
         .def_readonly("morphologies_dir",
                       &CommonPopulationProperties::morphologiesDir,
                       DOC_COMMON_POPULATION_PROPERTIES(morphologiesDir))

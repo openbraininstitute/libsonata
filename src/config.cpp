@@ -1008,6 +1008,8 @@ class CircuitConfig::Parser
 
         result.mechanismsDir = getJSONPath(components, "mechanisms_dir");
 
+        result.modelsDir = getJSONPath(components, "models_dir");
+
         result.vasculatureFile = getOptionalJSONPath(components, "vasculature_file");
         result.vasculatureMesh = getOptionalJSONPath(components, "vasculature_mesh");
         result.endfeetMeshesFile = getOptionalJSONPath(components, "endfeet_meshes_file");
@@ -1039,6 +1041,10 @@ class CircuitConfig::Parser
 
         if (component.mechanismsDir.empty()) {
             component.mechanismsDir = defaultComponents.mechanismsDir;
+        }
+
+        if (component.modelsDir.empty()) {
+            component.modelsDir = defaultComponents.modelsDir;
         }
 
         if (component.morphologiesDir.empty()) {
@@ -1142,6 +1148,7 @@ class CircuitConfig::Parser
                 popProperties.pointNeuronModelsDir = getJSONPath(popData,
                                                                  "point_neuron_models_dir");
                 popProperties.mechanismsDir = getJSONPath(popData, "mechanisms_dir");
+                popProperties.modelsDir = getJSONPath(popData, "models_dir");
 
                 // Overwrite those specified, if any
                 const auto altMorphoDir = popData.find("alternate_morphologies");

@@ -76,6 +76,12 @@ struct CommonPopulationProperties {
     std::string mechanismsDir;
 
     /**
+     * Path to the model files of the population, e.g. the synapse helper HOC files that the
+     * edges of a chemical population name in 'model_template'
+     */
+    std::string modelsDir;
+
+    /**
      * Path to the directory containing the morphologies
      */
     std::string morphologiesDir;
@@ -258,6 +264,7 @@ class SONATA_API CircuitConfig
         std::string biophysicalNeuronModelsDir;
         std::string pointNeuronModelsDir;
         std::string mechanismsDir;
+        std::string modelsDir;
 
         std::optional<std::string> vasculatureFile{std::nullopt};
         std::optional<std::string> vasculatureMesh{std::nullopt};

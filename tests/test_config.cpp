@@ -66,12 +66,16 @@ TEST_CASE("CircuitConfig") {
         auto nodesA_properties = config.getNodePopulationProperties("nodes-A");
         CHECK(nodesA_properties.type == "biophysical");
         CHECK(endswith(nodesA_properties.mechanismsDir, "/mechanisms_dir"));
+        CHECK(endswith(nodesA_properties.modelsDir, "/models_dir"));
         CHECK(endswith(config.getNodePopulationProperties("nodes-A").typesPath, ""));
         CHECK(endswith(config.getNodePopulationProperties("nodes-A").elementsPath, "tests/data/nodes1.h5"));
 
         CHECK(config.getEdgePopulationProperties("edges-AB").type == "chemical");
         CHECK(endswith(config.getEdgePopulationProperties("edges-AB").typesPath, ""));
         CHECK(endswith(config.getEdgePopulationProperties("edges-AB").elementsPath, "tests/data/edges1.h5"));
+        CHECK(endswith(config.getEdgePopulationProperties("edges-AB").modelsDir, "/models_dir"));
+        CHECK(endswith(config.getEdgePopulationProperties("edges-AC").modelsDir,
+                       "/models_dir_edges-AC"));
 
         CHECK_NOTHROW(nlohmann::json::parse(config.getExpandedJSON()).size());
         CHECK(nlohmann::json::parse(config.getExpandedJSON())

@@ -9,6 +9,7 @@
     "morphologies_dir": "$COMPONENT_DIR/morphologies",
     "biophysical_neuron_models_dir": "$COMPONENT_DIR/biophysical_neuron_models",
     "mechanisms_dir": "$COMPONENT_DIR/mechanisms_dir",
+    "models_dir": "$COMPONENT_DIR/models_dir",
     "vasculature_file": "$COMPONENT_DIR/some_file",
     "vasculature_mesh": "$COMPONENT_DIR/some_file",
     "spine_morphologies_dir": "$COMPONENT_DIR/spine_morphologies_dir_component"
@@ -37,6 +38,7 @@
             "edges-AB": {},
             "edges-AC": {
                 "spatial_synapse_index_dir": "$COMPONENT_DIR/spatial_synapse_index_dir",
+                "models_dir": "$COMPONENT_DIR/models_dir_edges-AC",
                 "spine_morphologies_dir": "$COMPONENT_DIR/spine_morphologies_dir_edges-AC"
             }
         }

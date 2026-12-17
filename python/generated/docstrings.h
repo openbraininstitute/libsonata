@@ -46,6 +46,8 @@ static const char *__doc_bbp_sonata_CircuitConfig_Components_mechanismsDir = R"d
 
 static const char *__doc_bbp_sonata_CircuitConfig_Components_microdomainsFile = R"doc()doc";
 
+static const char *__doc_bbp_sonata_CircuitConfig_Components_modelsDir = R"doc()doc";
+
 static const char *__doc_bbp_sonata_CircuitConfig_Components_morphologiesDir = R"doc()doc";
 
 static const char *__doc_bbp_sonata_CircuitConfig_Components_pointNeuronModelsDir = R"doc()doc";
@@ -167,6 +169,10 @@ access the contents of the file. Instead use 'libsonata' to read this
 file.)doc";
 
 static const char *__doc_bbp_sonata_CommonPopulationProperties_mechanismsDir = R"doc(Path to the mechanisms required for the circuit)doc";
+
+static const char *__doc_bbp_sonata_CommonPopulationProperties_modelsDir =
+R"doc(Path to the model files of the population, e.g. the synapse helper HOC
+files that the edges of a chemical population name in 'model_template')doc";
 
 static const char *__doc_bbp_sonata_CommonPopulationProperties_morphologiesDir = R"doc(Path to the directory containing the morphologies)doc";
 

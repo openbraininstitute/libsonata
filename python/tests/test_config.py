@@ -72,6 +72,7 @@ class TestCircuitConfig(unittest.TestCase):
         self.assertEqual(node_prop.alternate_morphology_formats, {})
         self.assertTrue(node_prop.mechanisms_dir.endswith('mechanisms_dir'))
         self.assertTrue(node_prop.mechanisms_dir.startswith("/"))
+        self.assertTrue(node_prop.models_dir.endswith('/models_dir'))
 
         self.assertEqual(node_prop.types_path, '')
         self.assertTrue(node_prop.elements_path.endswith('tests/data/nodes1.h5'))
@@ -85,9 +86,11 @@ class TestCircuitConfig(unittest.TestCase):
         self.assertEqual(edge_prop.types_path, '')
         self.assertTrue(edge_prop.elements_path.endswith('tests/data/edges1.h5'))
         self.assertTrue(edge_prop.spine_morphologies_dir.endswith('spine_morphologies_dir_edges-AC'))
+        self.assertTrue(edge_prop.models_dir.endswith('/models_dir_edges-AC'))
 
         edge_prop = self.config.edge_population_properties('edges-AB')
         self.assertTrue(edge_prop.spine_morphologies_dir.endswith('spine_morphologies_dir_component'))
+        self.assertTrue(edge_prop.models_dir.endswith('/models_dir'))
 
     def test_partial(self):
         contents = { "metadata": { "status": "NOT A TYPE" }, }
